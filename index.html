@@ -402,34 +402,63 @@
           throw new Error(errorMessage);
         }
 
-        if (result.candidates && result.candidates[0].content.parts[0].text) {
-          let textResponse = result.candidates[0].content.parts[0].text;
-          textResponse = textResponse.replace(/```json/g, '').replace(/```/g, '').trim();
-          
-          const data = JSON.parse(textResponse);
-          
-          if (data.firstName) document.getElementById('firstName').value = data.firstName;
-          if (data.lastName) document.getElementById('lastName').value = data.lastName;
-          if (data.organization) document.getElementById('organization').value = data.organization;
-          if (data.jobTitle) document.getElementById('jobTitle').value = data.jobTitle;
-          
-          if (data.countryCode && (data.countryCode.includes('+') || data.countryCode.includes('('))) {
-            document.getElementById('countryCode').value = data.countryCode;
-          }
-          
-          if (data.workPhone) document.getElementById('workPhone').value = data.workPhone;
-          if (data.extension) document.getElementById('extension').value = data.extension;
-          if (data.mobilePhone) document.getElementById('mobilePhone').value = data.mobilePhone;
-          if (data.email) document.getElementById('email').value = data.email;
-          if (data.website) document.getElementById('website').value = data.website;
-          if (data.address) document.getElementById('address').value = data.address;
+const directData =
+  result && typeof result === 'object' && !Array.isArray(result) && !result.candidates
+    ? result
+    : null;
 
-          updateQR();
-          hideStatus();
-          showToast("¡Datos extraídos con Gemini AI!");
-        } else {
-          throw new Error("Respuesta de IA no válida");
-        }
+let data = directData;
+
+if (!data && result?.candidates?.[0]?.content?.parts?.[0]?.text) {
+  let textResponse = result.candidates[0].content.parts[0].text;
+  textResponse = textResponse.replace(/```json/g, '').replace(/```/g, '').trim();
+  const jsonStart = textResponse.indexOf('{');
+  const jsonEnd = textResponse.lastIndexOf('}');
+  if (jsonStart !== -1 && jsonEnd !== -1) {
+    textResponse = textResponse.substring(jsonStart, jsonEnd + 1);
+  }
+  data = JSON.parse(textResponse);
+}
+
+const hasContactData = Boolean(
+  data &&
+  typeof data === 'object' &&
+  (
+    data.firstName ||
+    data.lastName ||
+    data.organization ||
+    data.jobTitle ||
+    data.workPhone ||
+    data.mobilePhone ||
+    data.email ||
+    data.website ||
+    data.address
+  )
+);
+
+if (hasContactData) {
+  if (data.firstName) document.getElementById('firstName').value = data.firstName;
+  if (data.lastName) document.getElementById('lastName').value = data.lastName;
+  if (data.organization) document.getElementById('organization').value = data.organization;
+  if (data.jobTitle) document.getElementById('jobTitle').value = data.jobTitle;
+
+  if (data.countryCode && (data.countryCode.includes('+') || data.countryCode.includes('('))) {
+    document.getElementById('countryCode').value = data.countryCode;
+  }
+
+  if (data.workPhone) document.getElementById('workPhone').value = data.workPhone;
+  if (data.extension) document.getElementById('extension').value = data.extension;
+  if (data.mobilePhone) document.getElementById('mobilePhone').value = data.mobilePhone;
+  if (data.email) document.getElementById('email').value = data.email;
+  if (data.website) document.getElementById('website').value = data.website;
+  if (data.address) document.getElementById('address').value = data.address;
+
+  updateQR();
+  hideStatus();
+  showToast("¡Datos extraídos con Gemini AI!");
+} else {
+  throw new Error("Respuesta de IA no válida");
+}
       } catch (err) {
         console.error("Detalle del error:", err);
         hideStatus();
