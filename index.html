@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CardSync AI - Escáner e Inteligencia de Contactos</title>
-  
+
   <!-- Manifest PWA -->
   <link rel="manifest" href="data:application/manifest+json,{
     %22name%22:%22CardSync%20AI%22,
@@ -19,13 +19,13 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
+
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
   <!-- QRCode.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  
+
   <style>
     .glass-card {
       background: rgba(30, 41, 59, 0.7);
@@ -42,7 +42,7 @@
       <i class="fa-solid fa-address-card text-blue-500 text-2xl"></i>
       <span class="font-bold text-lg tracking-wide bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">CardSync AI</span>
     </div>
-    
+
     <div class="flex items-center space-x-2">
       <!-- Selector de Idioma -->
       <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2 py-1.5 focus:outline-none focus:border-blue-500">
@@ -79,7 +79,7 @@
       <!-- Área de carga / vista previa -->
       <div id="dropZone" onclick="document.getElementById('cardInput').click()" class="border-2 border-dashed border-slate-700 hover:border-blue-500 rounded-xl p-6 text-center cursor-pointer transition bg-slate-800/40 relative overflow-hidden group">
         <input type="file" id="cardInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event)">
-        
+
         <div id="uploadPlaceholder" class="space-y-3">
           <div class="w-12 h-12 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center mx-auto text-xl">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
@@ -109,7 +109,7 @@
         <span class="text-xs font-mono bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded">vCard 3.0</span>
       </div>
 
-      <form id="contactForm" class="space-y-3 text-sm" onsubmit="event.preventDefault(); updateQR();">
+      <form id="contactForm" class="space-y-3 text-sm" onsubmit="event.preventDefault(); downloadVCard();">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-400 mb-1" data-i18n="firstNameLabel">Nombre(s) *</label>
@@ -171,15 +171,15 @@
       </form>
     </section>
 
-    <!-- Código QR del Contacto & Exportación -->
+    <!-- Exportación a Contactos (.vcf) -->
     <section class="glass-card rounded-2xl p-5 shadow-xl text-center space-y-4">
       <h2 class="text-md font-semibold text-slate-200 flex items-center justify-center gap-2">
-        <i class="fa-solid fa-qrcode text-blue-400"></i>
-        <span data-i18n="qrTitle">Código QR del Contacto</span>
+        <i class="fa-solid fa-address-book text-blue-400"></i>
+        <span data-i18n="qrTitle">Guardar en Contactos</span>
       </h2>
-      <p class="text-xs text-slate-400" data-i18n="qrSubtitle">Escanea con la cámara de cualquier teléfono para guardar el contacto (MECARD)</p>
-      
-      <div id="qrcode" class="bg-white p-4 rounded-xl inline-block shadow-lg border border-slate-200"></div>
+      <p class="text-xs text-slate-400" data-i18n="qrSubtitle">Descarga el archivo vCard (.vcf) para agregar el contacto directamente a tu agenda</p>
+
+      <div id="qrcode" class="hidden"></div>
 
       <div class="pt-2 flex flex-col sm:flex-row gap-2 justify-center">
         <button onclick="downloadVCard()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 px-4 rounded-xl shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition text-sm">
@@ -237,8 +237,8 @@
         emailLabel: "Correo Electrónico",
         webLabel: "Sitio Web",
         addressLabel: "Dirección Física",
-        qrTitle: "Código QR del Contacto",
-        qrSubtitle: "Escanea con la cámara de cualquier teléfono para guardar el contacto (MECARD)",
+        qrTitle: "Guardar en Contactos",
+        qrSubtitle: "Descarga el archivo vCard (.vcf) para agregar el contacto directamente a tu agenda",
         vcardBtn: "Guardar en Agenda (.vcf)",
         shareAppSub: "Escanea para abrir la aplicación"
       },
@@ -262,8 +262,8 @@
         emailLabel: "Email Address",
         webLabel: "Website",
         addressLabel: "Physical Address",
-        qrTitle: "Contact QR Code",
-        qrSubtitle: "Scan with any smartphone camera to save contact details (MECARD)",
+        qrTitle: "Save to Contacts",
+        qrSubtitle: "Download the vCard (.vcf) file to save the contact directly to your address book",
         vcardBtn: "Save to Contacts (.vcf)",
         shareAppSub: "Scan to open application"
       },
@@ -287,16 +287,14 @@
         emailLabel: "E-mail",
         webLabel: "Website",
         addressLabel: "Endereço Físico",
-        qrTitle: "Código QR do Contato",
-        qrSubtitle: "Escaneie com a câmera de qualquer celular para salvar o contato (MECARD)",
+        qrTitle: "Salvar nos Contatos",
+        qrSubtitle: "Baixe o arquivo vCard (.vcf) para adicionar o contato diretamente à sua agenda",
         vcardBtn: "Salvar nos Contatos (.vcf)",
         shareAppSub: "Escaneie para abrir o aplicativo"
       }
     };
 
     window.addEventListener('DOMContentLoaded', () => {
-      const inputs = document.querySelectorAll('#contactForm input, #contactForm textarea');
-      inputs.forEach(input => input.addEventListener('input', updateQR));
       updateQR();
     });
 
@@ -347,7 +345,7 @@
 
             const dataUrl = canvas.toDataURL('image/jpeg', quality);
             const base64String = dataUrl.split(',')[1];
-            
+
             resolve({
               base64Image: base64String,
               mimeType: 'image/jpeg',
@@ -358,6 +356,45 @@
         };
         reader.onerror = (error) => reject(error);
       });
+    }
+
+    function populateContactFields(data) {
+      if (!data || typeof data !== 'object') return;
+
+      if (data.firstName) document.getElementById('firstName').value = String(data.firstName).trim();
+      if (data.lastName) document.getElementById('lastName').value = String(data.lastName).trim();
+      if (data.organization) document.getElementById('organization').value = String(data.organization).trim();
+      if (data.jobTitle) document.getElementById('jobTitle').value = String(data.jobTitle).trim();
+
+      if (data.countryCode && (String(data.countryCode).includes('+') || String(data.countryCode).includes('('))) {
+        document.getElementById('countryCode').value = String(data.countryCode).trim();
+      }
+
+      if (data.workPhone) document.getElementById('workPhone').value = String(data.workPhone).trim();
+      if (data.extension) document.getElementById('extension').value = String(data.extension).trim();
+      if (data.mobilePhone) document.getElementById('mobilePhone').value = String(data.mobilePhone).trim();
+      if (data.email) document.getElementById('email').value = String(data.email).trim();
+      if (data.website) document.getElementById('website').value = String(data.website).trim();
+      if (data.address) document.getElementById('address').value = String(data.address).trim();
+    }
+
+    function hasValidContactPayload(data) {
+      return Boolean(
+        data &&
+        typeof data === 'object' &&
+        !Array.isArray(data) &&
+        (
+          data.firstName ||
+          data.lastName ||
+          data.organization ||
+          data.jobTitle ||
+          data.workPhone ||
+          data.mobilePhone ||
+          data.email ||
+          data.website ||
+          data.address
+        )
+      );
     }
 
     async function handleImageSelect(event) {
@@ -372,7 +409,7 @@
 
         const imagePreview = document.getElementById('imagePreview');
         const uploadPlaceholder = document.getElementById('uploadPlaceholder');
-        
+
         imagePreview.src = compressed.dataUrl;
         imagePreview.classList.remove('hidden');
         uploadPlaceholder.classList.add('hidden');
@@ -380,85 +417,52 @@
         const response = await fetch('/api/scan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            base64Image: compressed.base64Image, 
-            mimeType: compressed.mimeType 
+          body: JSON.stringify({
+            base64Image: compressed.base64Image,
+            mimeType: compressed.mimeType
           })
         });
 
         const result = await response.json();
-        
+
         // Validación robusta para atrapar errores tanto de texto como de objetos (ej. 429)
         if (!response.ok || result.error) {
           const rawError = result.error || result;
           let errorMessage = "Error desconocido";
-          
+
           if (typeof rawError === 'object') {
             errorMessage = rawError.message || JSON.stringify(rawError);
           } else {
             errorMessage = String(rawError);
           }
-          
+
           throw new Error(errorMessage);
         }
 
-const directData =
-  result && typeof result === 'object' && !Array.isArray(result) && !result.candidates
-    ? result
-    : null;
+        let data = null;
 
-let data = directData;
+        if (result && result.candidates && result.candidates[0]?.content?.parts?.[0]?.text) {
+          let textResponse = result.candidates[0].content.parts[0].text;
+          textResponse = textResponse.replace(/```json/g, '').replace(/```/g, '').trim();
+          const jsonStart = textResponse.indexOf('{');
+          const jsonEnd = textResponse.lastIndexOf('}');
+          if (jsonStart !== -1 && jsonEnd !== -1) {
+            textResponse = textResponse.substring(jsonStart, jsonEnd + 1);
+          }
+          data = JSON.parse(textResponse);
+        } else if (hasValidContactPayload(result)) {
+          data = result;
+        }
 
-if (!data && result?.candidates?.[0]?.content?.parts?.[0]?.text) {
-  let textResponse = result.candidates[0].content.parts[0].text;
-  textResponse = textResponse.replace(/```json/g, '').replace(/```/g, '').trim();
-  const jsonStart = textResponse.indexOf('{');
-  const jsonEnd = textResponse.lastIndexOf('}');
-  if (jsonStart !== -1 && jsonEnd !== -1) {
-    textResponse = textResponse.substring(jsonStart, jsonEnd + 1);
-  }
-  data = JSON.parse(textResponse);
-}
-
-const hasContactData = Boolean(
-  data &&
-  typeof data === 'object' &&
-  (
-    data.firstName ||
-    data.lastName ||
-    data.organization ||
-    data.jobTitle ||
-    data.workPhone ||
-    data.mobilePhone ||
-    data.email ||
-    data.website ||
-    data.address
-  )
-);
-
-if (hasContactData) {
-  if (data.firstName) document.getElementById('firstName').value = data.firstName;
-  if (data.lastName) document.getElementById('lastName').value = data.lastName;
-  if (data.organization) document.getElementById('organization').value = data.organization;
-  if (data.jobTitle) document.getElementById('jobTitle').value = data.jobTitle;
-
-  if (data.countryCode && (data.countryCode.includes('+') || data.countryCode.includes('('))) {
-    document.getElementById('countryCode').value = data.countryCode;
-  }
-
-  if (data.workPhone) document.getElementById('workPhone').value = data.workPhone;
-  if (data.extension) document.getElementById('extension').value = data.extension;
-  if (data.mobilePhone) document.getElementById('mobilePhone').value = data.mobilePhone;
-  if (data.email) document.getElementById('email').value = data.email;
-  if (data.website) document.getElementById('website').value = data.website;
-  if (data.address) document.getElementById('address').value = data.address;
-
-  updateQR();
-  hideStatus();
-  showToast("¡Datos extraídos con Gemini AI!");
-} else {
-  throw new Error("Respuesta de IA no válida");
-}
+        if (hasValidContactPayload(data)) {
+          populateContactFields(data);
+          updateQR();
+          hideStatus();
+          showToast("¡Datos extraídos! Descargando contacto (.vcf)...");
+          downloadVCard();
+        } else {
+          throw new Error("Respuesta de IA no válida");
+        }
       } catch (err) {
         console.error("Detalle del error:", err);
         hideStatus();
@@ -467,71 +471,60 @@ if (hasContactData) {
     }
 
     function updateQR() {
-      const firstName = document.getElementById('firstName').value || "Nombre";
-      const lastName = document.getElementById('lastName').value || "";
-      const org = document.getElementById('organization').value || "";
-      const job = document.getElementById('jobTitle').value || "";
-      const code = document.getElementById('countryCode').value || "";
-      const work = document.getElementById('workPhone').value || "";
-      const mobile = document.getElementById('mobilePhone').value || "";
-      const email = document.getElementById('email').value || "";
-      const website = document.getElementById('website').value || "";
-
-      let fullPhone = mobile ? `${code}${mobile}` : (work ? `${code}${work}` : "");
-
-      let mecard = `MECARD:N:${lastName},${firstName};`;
-      if (org) mecard += `ORG:${org};`;
-      if (job) mecard += `TIL:${job};`;
-      if (fullPhone) mecard += `TEL:${fullPhone};`;
-      if (email) mecard += `EMAIL:${email};`;
-      if (website) mecard += `URL:${website};`;
-      mecard += `;`;
-
       const qrContainer = document.getElementById('qrcode');
-      qrContainer.innerHTML = "";
-      
-      new QRCode(qrContainer, {
-        text: mecard,
-        width: 180,
-        height: 180,
-        colorDark: "#0f172a",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
+      if (qrContainer) {
+        qrContainer.innerHTML = "";
+      }
     }
 
     function downloadVCard() {
-      const fn = document.getElementById('firstName').value || "Contacto";
-      const ln = document.getElementById('lastName').value || "";
-      const org = document.getElementById('organization').value || "";
-      const job = document.getElementById('jobTitle').value || "";
-      const code = document.getElementById('countryCode').value || "";
-      const work = document.getElementById('workPhone').value || "";
-      const mobile = document.getElementById('mobilePhone').value || "";
-      const email = document.getElementById('email').value || "";
-      const website = document.getElementById('website').value || "";
-      const address = document.getElementById('address').value || "";
+      const fn = (document.getElementById('firstName').value || "Contacto").trim();
+      const ln = (document.getElementById('lastName').value || "").trim();
+      const org = (document.getElementById('organization').value || "").trim();
+      const job = (document.getElementById('jobTitle').value || "").trim();
+      const code = (document.getElementById('countryCode').value || "").trim();
+      const work = (document.getElementById('workPhone').value || "").trim();
+      const ext = (document.getElementById('extension').value || "").trim();
+      const mobile = (document.getElementById('mobilePhone').value || "").trim();
+      const email = (document.getElementById('email').value || "").trim();
+      const website = (document.getElementById('website').value || "").trim();
+      const address = (document.getElementById('address').value || "").trim();
 
-      let vcard = "BEGIN:VCARD\nVERSION:3.0\n";
-      vcard += `N:${ln};${fn};;;\n`;
-      vcard += `FN:${fn} ${ln}\n`;
-      if (org) vcard += `ORG:${org}\n`;
-      if (job) vcard += `TITLE:${job}\n`;
-      if (work) vcard += `TEL;TYPE=WORK,VOICE:${code}${work}\n`;
-      if (mobile) vcard += `TEL;TYPE=CELL,VOICE:${code}${mobile}\n`;
-      if (email) vcard += `EMAIL;TYPE=INTERNET:${email}\n`;
-      if (website) vcard += `URL:${website}\n`;
-      if (address) vcard += `ADR;TYPE=WORK:;;${address};;;;\n`;
-      vcard += "END:VCARD";
+      const clean = (val) => String(val || "").replace(/[\r\n]+/g, " ").trim();
+      const workFull = work ? `${clean(code)} ${clean(work)}${ext ? ` ext ${clean(ext)}` : ""}`.trim() : "";
+      const mobileFull = mobile ? `${clean(code)} ${clean(mobile)}`.trim() : "";
 
+      const lines = [
+        "BEGIN:VCARD",
+        "VERSION:3.0",
+        `N:${clean(ln)};${clean(fn)};;;`,
+        `FN:${[clean(fn), clean(ln)].filter(Boolean).join(" ")}`
+      ];
+
+      if (clean(org)) lines.push(`ORG:${clean(org)}`);
+      if (clean(job)) lines.push(`TITLE:${clean(job)}`);
+      if (workFull) lines.push(`TEL;TYPE=WORK,VOICE:${workFull}`);
+      if (mobileFull) lines.push(`TEL;TYPE=CELL,VOICE:${mobileFull}`);
+      if (clean(email)) lines.push(`EMAIL;TYPE=PREF,INTERNET:${clean(email)}`);
+      if (clean(website)) lines.push(`URL:${clean(website)}`);
+      if (clean(address)) lines.push(`ADR;TYPE=WORK:;;${clean(address)};;;;`);
+
+      lines.push("END:VCARD");
+
+      const vcard = lines.join("\r\n");
       const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const linkEl = document.createElement("a");
+      const safeName = `${clean(fn) || "contacto"}_${clean(ln) || "vcard"}`
+        .toLowerCase()
+        .replace(/\s+/g, "_");
+
       linkEl.href = url;
-      linkEl.setAttribute("download", `${fn}_${ln}`.trim() + ".vcf");
+      linkEl.setAttribute("download", `${safeName}.vcf`);
       document.body.appendChild(linkEl);
       linkEl.click();
       document.body.removeChild(linkEl);
+      URL.revokeObjectURL(url);
     }
 
     function openShareModal() {
