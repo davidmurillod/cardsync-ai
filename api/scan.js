@@ -21,7 +21,9 @@ export default async function handler(req, res) {
 
     // ID de proyecto exacto vinculado a la facturación
     const projectId = "gen-lang-client-0280874052";
-    const endpoint = `https://us-central1-aiplatform.googleapis.com/v1/projects/${projectId}/locations/us-central1/publishers/google/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+    const location = "us";
+    const modelId = "gemini-3.8-flash";
+    const endpoint = `[https://aiplatform.us.rep.googleapis.com/v1/projects/$](https://aiplatform.us.rep.googleapis.com/v1/projects/$){projectId}/locations/${location}/publishers/google/models/${modelId}:generateContent?key=${apiKey}`;
 
     const payload = {
       contents: [
@@ -80,10 +82,10 @@ export default async function handler(req, res) {
 
     let cleanedText = responseText.trim();
     cleanedText = cleanedText.replace(/```json/g, "").replace(/```/g, "").trim();
-    
+
     const jsonStartIndex = cleanedText.indexOf('{');
     const jsonEndIndex = cleanedText.lastIndexOf('}');
-    
+
     if (jsonStartIndex !== -1 && jsonEndIndex !== -1) {
       cleanedText = cleanedText.substring(jsonStartIndex, jsonEndIndex + 1);
     }
