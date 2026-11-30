@@ -19,11 +19,11 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: 'Falta configurar la clave GEMINI_API_KEY en Vercel' });
     }
 
-    // ID de proyecto exacto vinculado a la facturación
+    // ID de proyecto exacto vinculado a la facturación, ubicación multirregional "us" y modelo Gemini 3.8 Flash
     const projectId = "gen-lang-client-0280874052";
     const location = "us";
     const modelId = "gemini-3.8-flash";
-    const endpoint = `[https://aiplatform.us.rep.googleapis.com/v1/projects/$](https://aiplatform.us.rep.googleapis.com/v1/projects/$){projectId}/locations/${location}/publishers/google/models/${modelId}:generateContent?key=${apiKey}`;
+    const endpoint = `https://aiplatform.us.rep.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/${modelId}:generateContent?key=${apiKey}`;
 
     const payload = {
       contents: [
