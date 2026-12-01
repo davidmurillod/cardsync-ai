@@ -470,6 +470,9 @@
 
         if (hasValidContactPayload(data)) {
           populateContactFields(data);
+          if (typeof gtag === 'function') {
+            gtag('event', 'escanear_tarjeta', { event_category: 'engagement' });
+          }
           updateQR();
           hideStatus();
           showToast("¡Datos extraídos! Descargando contacto (.vcf)...");
