@@ -528,6 +528,9 @@
 
       lines.push("END:VCARD");
 
+      if (typeof gtag === 'function') {
+        gtag('event', 'descargar_vcf', { event_category: 'conversion' });
+      }
       const vcard = lines.join("\r\n");
       const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8" });
       const url = URL.createObjectURL(blob);
