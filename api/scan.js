@@ -91,6 +91,22 @@ export default async function handler(req, res) {
     }
 
     const parsedJson = JSON.parse(cleanedText);
+    try {
+      const kvUrl = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+      const kvToken = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+      if (kvUrl && kvToken) {
+        const kvRes = await fetch(`${kvUrl}/incr/cardsync:total_escaneos`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${kvToken}` },
+        });
+        if (kvRes.ok) {
+          const kvData = await kvRes.json();
+          parsedJson.totalEscaneos = kvData?.result ?? null;
+        }
+      }
+    } catch (kvError) {
+      console.error("Error incrementando contador en Redis:", kvError);
+    }
     return res.status(200).json(parsedJson);
 
   } catch (error) {
